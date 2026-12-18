@@ -1,8 +1,5 @@
-import { useEffect, useState } from 'react'
-import { motion, useMotionValue, useSpring } from 'framer-motion'
+import { useRef, useEffect } from 'react'
 
-// One inverting disc. It follows the pointer on a spring and grows into a larger lens over
-// things you can act on. Position lives in motion values, so moving never re-renders React.
 const LINK = 'a, button, [role="button"], .skill, summary'
 
 function describe(t) {
@@ -14,48 +11,80 @@ function describe(t) {
 }
 
 export default function Cursor() {
-  const [on, setOn] = useState(false)
-  const [mode, setMode] = useState('idle')
-  const [down, setDown] = useState(false)
-
-  const x = useMotionValue(-100)
-  const y = useMotionValue(-100)
-  const sx = useSpring(x, { stiffness: 520, damping: 38, mass: 0.5 })
-  const sy = useSpring(y, { stiffness: 520, damping: 38, mass: 0.5 })
-
+  const ref = useRef(null)
   useEffect(() => {
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
-    if (!fine.matches) return undefined
-    const root = document.documentElement
-    root.classList.add('has-cursor')
-
-    const apply = (t) => setMode(describe(t))
-    const move = (e) => {
-      x.set(e.clientX)
-      y.set(e.clientY)
-      setOn(true)
+    if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return
+    const el = ref.current,
+      root = document.documentElement
+    const events = new AbortController()
+    const opts = { passive: true, signal: events.signal }
+    let x, y, tx, ty, frame, magnet, box
+    function tick() {
+      x += (tx - x) * 0.33
+      y += (ty - y) * 0.33
+      el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'
+      frame =
+        Math.abs(tx - x) + Math.abs(ty - y) > 0.18
+          ? requestAnimationFrame(tick)
+          : 0
     }
-    const over = (e) => apply(e.target)
-    const dn = () => setDown(true)
-    const up = () => setDown(false)
-    const leave = () => setOn(false)
-
-    window.addEventListener('pointermove', move, { passive: true })
-    window.addEventListener('pointerover', over, { passive: true })
-    window.addEventListener('pointerdown', dn, { passive: true })
-    window.addEventListener('pointerup', up, { passive: true })
-    root.addEventListener('pointerleave', leave)
-    return () => {
+    function move(e) {
+      if (e.pointerType !== 'mouse') return
+      const link = e.target.closest?.('.view-all,.bar-mark,.experience-link,.u')
+      if (link !== magnet) {
+        magnet = link
+        box = link?.getBoundingClientRect()
+      }
+      const dx = box ? (box.left + box.width * 0.5 - e.clientX) * 0.11 : 0
+      const dy = box ? (box.top + box.height * 0.5 - e.clientY) * 0.11 : 0
+      tx = e.clientX + Math.max(-5, Math.min(5, dx))
+      ty = e.clientY + Math.max(-4, Math.min(4, dy))
+      if (x == null) {
+        x = tx
+        y = ty
+        root.classList.add('has-cursor')
+        el.dataset.on = 'true'
+      }
+      const mode = describe(e.target)
+      if (el.dataset.mode !== mode) el.dataset.mode = mode
+      if (!frame) frame = requestAnimationFrame(tick)
+    }
+    function leave() {
+      cancelAnimationFrame(frame)
+      frame = 0
+      x = undefined
       root.classList.remove('has-cursor')
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerover', over)
-      window.removeEventListener('pointerdown', dn)
-      window.removeEventListener('pointerup', up)
-      root.removeEventListener('pointerleave', leave)
+      el.dataset.on = 'false'
     }
-  }, [x, y])
-
-  return (
-    <motion.div className="cur" data-on={on} data-mode={mode} data-down={down} style={{ x: sx, y: sy }} aria-hidden="true" />
-  )
+    window.addEventListener('pointermove', move, opts)
+    window.addEventListener(
+      'pointerdown',
+      () => {
+        el.dataset.down = 'true'
+      },
+      opts,
+    )
+    window.addEventListener(
+      'pointerup',
+      () => {
+        el.dataset.down = 'false'
+      },
+      opts,
+    )
+    window.addEventListener(
+      'scroll',
+      () => {
+        magnet = null
+        box = null
+      },
+      opts,
+    )
+    window.addEventListener('blur', leave, opts)
+    root.addEventListener('pointerleave', leave, opts)
+    return () => {
+      events.abort()
+      leave()
+    }
+  }, [])
+  return <div ref={ref} className="cur" aria-hidden="true" />
 }

@@ -1,18 +1,89 @@
-﻿<!doctype html>
-<html lang="en" class="scroll-smooth" data-theme="dark">
+<!doctype html>
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
+    <link rel="canonical" href="https://aashutoshmahajan.me/" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Aashutosh Mahajan | AI &amp; Backend Engineer"
+    />
+    <meta property="og:url" content="https://aashutoshmahajan.me/" />
+    <meta
+      property="og:description"
+      content="Selected projects in code intelligence, healthcare and voice AI. Based in Mumbai."
+    />
+    <meta
+      property="og:image"
+      content="https://aashutoshmahajan.me/portfolio-preview.jpg"
+    />
+    <meta
+      property="og:image:alt"
+      content="Aashutosh Mahajan, AI and backend engineer in Mumbai"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Aashutosh Mahajan | AI &amp; Backend Engineer"
+    />
+    <meta
+      name="twitter:image"
+      content="https://aashutoshmahajan.me/portfolio-preview.jpg"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "url": "https://aashutoshmahajan.me/",
+        "mainEntity": {
+          "@type": "Person",
+          "name": "Aashutosh Mahajan",
+          "jobTitle": "AI & Backend Engineer",
+          "url": "https://aashutoshmahajan.me/",
+          "image": "https://aashutoshmahajan.me/static/image2.jpeg",
+          "sameAs": [
+            "https://github.com/Aashutosh-Mahajan",
+            "https://www.linkedin.com/in/aashutosh-mahajan/"
+          ]
+        }
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Aashutosh Mahajan. AI and backend engineer in Mumbai, building agentic workflows, ML systems and backend services." />
+    <meta
+      name="description"
+      content="Aashutosh Mahajan. AI and backend engineer in Mumbai, building agentic workflows, ML systems and backend services."
+    />
     <meta name="theme-color" content="#0a0a0a" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Libre+Caslon+Display&family=Jost:wght@300..700&display=swap" rel="stylesheet">
-    <title>Aashutosh Mahajan | AI & Backend Engineer</title>
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <style>
+      html {
+        background: #0a0a0a;
+      }
+    </style>
+    <link
+      rel="preload"
+      href="/fonts/cormorant-garamond-latin-500-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/jost-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <title>Aashutosh Mahajan | AI &amp; Backend Engineer</title>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module">
+      import Professional from '/src/Professional.jsx'
+      import { start } from '/src/main.jsx'
+      start(Professional)
+    </script>
   </body>
 </html>

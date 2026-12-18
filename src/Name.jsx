@@ -1,24 +1,22 @@
+import { lightDevice } from './performance'
 import { useEffect, useRef } from 'react'
-import * as THREE from 'three'
 
-// The name is drawn once to a 2D canvas, uploaded as a texture, and re-sampled in a
-// fragment shader. Pointer movement drops decaying ripples that bend the sampling
-// coordinates, so the type behaves like liquid. No libraries beyond three.
-const N = 24
-
-const vertex = /* glsl */ `
-  varying vec2 vUv;
+// A single full-screen triangle runs the original liquid type shader.
+// Touch screens and reduced motion use just the 2D lettering.
+const N = 10
+const vertex = `#version 300 es
+  out vec2 vUv;
   void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
+    vUv = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0);
+    gl_Position = vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
   }
 `
-
-const fragment = /* glsl */ `
-  varying vec2 vUv;
+const fragment = /* glsl */ `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  out vec4 fragColor;
   uniform sampler2D uTex;
   uniform vec2 uRes;
-  uniform vec3 uInk;
   uniform vec4 uP[${N}];
   void main() {
     float asp = uRes.x / uRes.y;
@@ -31,212 +29,205 @@ const fragment = /* glsl */ `
         vec2 dir = d / (r + 1e-4);
         float env = exp(-r * 3.0) * exp(-p.z * 1.5) * p.w;
         float wave = sin(r * 30.0 - p.z * 9.0) * env;
-        disp += dir * wave * vec2(1.0 / asp, 1.0) * 0.06;
+        disp += dir * wave * vec2(1.0 / asp, 1.0) * 0.014;
       }
     }
-    float a = texture2D(uTex, vUv + disp).a;
-    gl_FragColor = vec4(uInk * a, a);
+    fragColor = texture(uTex, vUv + disp);
   }
 `
 
-const hexToVec = (hex) => {
-  const n = parseInt(hex.slice(1), 16)
-  return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
+function ripple(host, text) {
+  const output = document.createElement('canvas')
+  const gl = output.getContext('webgl2', {
+    alpha: true,
+    depth: false,
+    antialias: false,
+  })
+  if (!gl) return
+  const program = gl.createProgram()
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ]) {
+    const shader = gl.createShader(type)
+    gl.shaderSource(shader, src)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+  }
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program)
+    return
+  }
+  gl.useProgram(program)
+  const image = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, image)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+  const resolution = gl.getUniformLocation(program, 'uRes')
+  const points = gl.getUniformLocation(program, 'uP[0]')
+  const drops = new Float32Array(4 * N)
+  let frame,
+    lastDrop = 0,
+    head = 0,
+    lastPoint
+  output.style.cssText =
+    'position:absolute;inset:0;width:100%;height:100%;display:none'
+  host.appendChild(output)
+
+  function stop() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    text.style.visibility = ''
+    output.style.display = 'none'
+  }
+  function update() {
+    stop()
+    const scale = Math.min(1, Math.sqrt(1050000 / (text.width * text.height)))
+    output.width = Math.round(text.width * scale)
+    output.height = Math.round(text.height * scale)
+    gl.viewport(0, 0, output.width, output.height)
+    gl.uniform2f(resolution, output.width, output.height)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, text)
+  }
+  function tick(now) {
+    if (now - lastDrop > 2400 || gl.isContextLost()) return stop()
+    for (let i = 0; i < drops.length; i += 4) {
+      if (!drops[i + 3]) continue
+      drops[i + 2] = Math.max(0, (now - times[i / 4]) / 1000)
+      if (drops[i + 2] > 2.4) drops[i + 3] = 0
+    }
+    gl.uniform4fv(points, drops)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    text.style.visibility = 'hidden'
+    output.style.display = 'block'
+    frame = requestAnimationFrame(tick)
+  }
+  const times = new Float64Array(N)
+  function move(e) {
+    const r = host.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width,
+      y = 1 - (e.clientY - r.top) / r.height
+    const distance = lastPoint
+      ? Math.hypot(((x - lastPoint.x) * r.width) / r.height, y - lastPoint.y)
+      : 0
+    if (lastPoint && distance < 0.045 && e.type === 'pointermove') return
+    lastPoint = { x, y }
+    drops.set(
+      [
+        x,
+        y,
+        0,
+        e.type === 'pointerdown' ? 1 : Math.min(1, 0.45 + distance * 6),
+      ],
+      head * 4,
+    )
+    times[head] = lastDrop = performance.now()
+    head = (head + 1) % N
+    if (!frame) frame = requestAnimationFrame(tick)
+  }
+  host.addEventListener('pointermove', move)
+  host.addEventListener('pointerdown', move)
+  return {
+    update,
+    dispose() {
+      stop()
+      host.removeEventListener('pointermove', move)
+      host.removeEventListener('pointerdown', move)
+      gl.deleteTexture(image)
+      gl.deleteProgram(program)
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      output.remove()
+    },
+  }
 }
 
 export default function Name({ lines, ink, onStatus, onLayout }) {
   const host = useRef(null)
-  const api = useRef(null)
-  const layoutCb = useRef(onLayout)
-  useEffect(() => {
-    layoutCb.current = onLayout
-  })
-
+  const words = lines.join('\n')
   useEffect(() => {
     const el = host.current
-    let disposed = false
-    let raf = 0
-    let last = 0
-    let head = 0
-    let lastPt = null
-    let renderer = null
-    let tex = null
-    let mat = null
-    let ro = null
-    const pts = Array.from({ length: N }, () => new THREE.Vector4(0, 0, 0, 0))
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    const drawText = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const c = document.createElement('canvas')
+    const g = c.getContext('2d')
+    let disposed = false,
+      observer,
+      effect
+    const lines = words.split('\n')
+    const build = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, lightDevice ? 1.35 : 2)
       const W = Math.max(2, Math.round(el.clientWidth * dpr))
-      const c = document.createElement('canvas')
-      const g = c.getContext('2d')
       g.font = '500 100px "Cormorant Garamond"'
-      g.letterSpacing = '-1px'
+      g.letterSpacing = '-1.6px'
       const widest = Math.max(...lines.map((l) => g.measureText(l).width))
-      // fit the width, but never let the name take more than ~a third of the screen height
-      const fs = Math.min(((W * 0.97) / widest) * 100, window.innerHeight * (window.innerHeight < 760 ? 0.29 : 0.34) * dpr)
+      // Reserve space with CSS before the font finishes loading.
+      const H = Math.max(1, Math.round(el.clientHeight * dpr))
+      const fs = Math.min((W * 97) / widest, H / (lines.length * 0.94 + 0.32))
       const lh = fs * 0.94
-      const H = Math.round(lh * lines.length + fs * 0.32)
       c.width = W
       c.height = H
       g.font = `500 ${fs}px "Cormorant Garamond"`
-      g.letterSpacing = `${-0.01 * fs}px`
-      g.fillStyle = '#fff'
-      lines.forEach((l, i) => g.fillText(l, fs * 0.012, lh * (i + 1) - fs * 0.02))
-      return { c, W, H, dpr, textW: (widest * fs) / 100 / dpr }
-    }
+      g.letterSpacing = `${-0.016 * fs}px`
+      g.fillStyle = ink
+      lines.forEach((l, i) =>
+        g.fillText(l, fs * 0.012, lh * (i + 1) - fs * 0.02),
+      )
 
-    const render = () => {
-      if (!renderer) return
-      mat.uniformsNeedUpdate = true
-      renderer.render(scene, camera)
+      effect?.update()
+      onLayout({ w: W / dpr, h: H / dpr, textW: (widest * fs) / 100 / dpr })
     }
-
-    const tick = (t) => {
-      const dt = Math.min(0.05, (t - last) / 1000)
-      last = t
-      let alive = false
-      for (const p of pts) {
-        if (p.w > 0) {
-          p.z += dt
-          if (p.z > 3.2) p.w = 0
-          else alive = true
+    function startEffect() {
+      effect = ripple(el, c)
+      effect?.update()
+    }
+    document.fonts
+      .load('500 100px "Cormorant Garamond"')
+      .catch(() => {})
+      .then(() => {
+        if (disposed) return
+        if (!g) return onStatus('fail')
+        c.style.cssText = 'display:block;width:100%;height:100%'
+        el.appendChild(c)
+        build()
+        onStatus('ready')
+        if (
+          !lightDevice &&
+          matchMedia(
+            '(pointer:fine) and (prefers-reduced-motion:no-preference)',
+          ).matches
+        ) {
+          el.addEventListener('pointerenter', startEffect, { once: true })
         }
-      }
-      render()
-      raf = alive ? requestAnimationFrame(tick) : 0
-    }
-    const kick = () => {
-      if (!raf && !reduce) {
-        last = performance.now()
-        raf = requestAnimationFrame(tick)
-      }
-    }
-    const drop = (x, y, amp) => {
-      pts[head].set(x, y, 0, amp)
-      head = (head + 1) % N
-      kick()
-    }
-
-    const onMove = (e) => {
-      const r = el.getBoundingClientRect()
-      const x = (e.clientX - r.left) / r.width
-      const y = 1 - (e.clientY - r.top) / r.height
-      if (lastPt) {
-        const dx = (x - lastPt.x) * (r.width / r.height)
-        const dy = y - lastPt.y
-        const dist = Math.hypot(dx, dy)
-        if (dist < 0.045) return
-        drop(x, y, Math.min(1, 0.45 + dist * 6))
-      } else {
-        drop(x, y, 0.5)
-      }
-      lastPt = { x, y }
-    }
-    const onLeave = () => {
-      lastPt = null
-    }
-    const onDown = (e) => {
-      const r = el.getBoundingClientRect()
-      drop((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, 1)
-    }
-
-    let scene = null
-    let camera = null
-
-    const build = () => {
-      const { c, W, H, dpr, textW } = drawText()
-      el.style.height = `${H / dpr}px`
-      if (!renderer) {
-        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, premultipliedAlpha: true })
-        renderer.setClearColor(0x000000, 0)
-        renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
-        el.appendChild(renderer.domElement)
-        scene = new THREE.Scene()
-        camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-        mat = new THREE.ShaderMaterial({
-          vertexShader: vertex,
-          fragmentShader: fragment,
-          transparent: true,
-          premultipliedAlpha: true,
-          depthTest: false,
-          uniforms: {
-            uTex: { value: null },
-            uRes: { value: new THREE.Vector2(W, H) },
-            uInk: { value: hexToVec(ink) },
-            uP: { value: pts },
-          },
+        observer = new ResizeObserver(() => {
+          const dpr = Math.min(
+            window.devicePixelRatio || 1,
+            lightDevice ? 1.35 : 2,
+          )
+          if (
+            c.width !== Math.round(el.clientWidth * dpr) ||
+            c.height !== Math.round(el.clientHeight * dpr)
+          )
+            build()
         })
-        scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat))
-      }
-      renderer.setPixelRatio(1)
-      renderer.setSize(W, H, false)
-      if (tex) tex.dispose()
-      tex = new THREE.CanvasTexture(c)
-      tex.minFilter = THREE.LinearFilter
-      tex.generateMipmaps = false
-      mat.uniforms.uTex.value = tex
-      mat.uniforms.uRes.value.set(W, H)
-      render()
-      layoutCb.current?.({ w: W / dpr, h: H / dpr, textW })
-    }
-
-    api.current = {
-      setInk: (hex) => {
-        if (!mat) return
-        mat.uniforms.uInk.value.copy(hexToVec(hex))
-        render()
-      },
-    }
-
-    ;(async () => {
-      try {
-        await document.fonts.load('500 100px "Cormorant Garamond"')
-      } catch {
-        /* falls back to the system face */
-      }
-      if (disposed) return
-      try {
-        build()
-      } catch {
-        onStatus('fail')
-        return
-      }
-      onStatus('ready')
-      el.addEventListener('pointermove', onMove)
-      el.addEventListener('pointerleave', onLeave)
-      el.addEventListener('pointerdown', onDown)
-      let w = el.clientWidth
-      ro = new ResizeObserver(() => {
-        if (Math.abs(el.clientWidth - w) < 2) return
-        w = el.clientWidth
-        build()
+        observer.observe(el)
       })
-      ro.observe(el)
-      if (!reduce) window.setTimeout(() => !disposed && drop(0.5, 0.5, 1), 350)
-    })()
-
     return () => {
       disposed = true
-      cancelAnimationFrame(raf)
-      ro?.disconnect()
-      el.removeEventListener('pointermove', onMove)
-      el.removeEventListener('pointerleave', onLeave)
-      el.removeEventListener('pointerdown', onDown)
-      tex?.dispose()
-      mat?.dispose()
-      renderer?.dispose()
-      renderer?.domElement.remove()
-      api.current = null
+      observer?.disconnect()
+      el.removeEventListener('pointerenter', startEffect)
+      effect?.dispose()
+      c.remove()
     }
-    // the shader is built once; ink changes go through api.setInk
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    api.current?.setInk(ink)
-  }, [ink])
-
-  return <div ref={host} className="name-canvas" aria-hidden="true" />
+  }, [words, ink, onLayout, onStatus])
+  return (
+    <div
+      ref={host}
+      style={{ position: 'relative' }}
+      className="name-canvas"
+      aria-hidden="true"
+    />
+  )
 }

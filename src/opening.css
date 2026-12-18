@@ -1,0 +1,224 @@
+html:has(.opening) {
+  background: #000;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.opening {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #ebfaff;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  --beam: #90e4ff;
+}
+.opening .entry-button,
+.opening .opening-skip {
+  display: grid;
+  place-items: center;
+  font-family: Periapsis, Manrope, sans-serif;
+  color: inherit;
+  text-transform: uppercase;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.entry-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(215px, min(23vw, 43dvh), 340px);
+  aspect-ratio: 300/84;
+  color: var(--beam);
+  isolation: isolate;
+}
+.entry-mark svg {
+  inset: 0;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 11px #52caff21);
+}
+.entry-mark span {
+  position: relative;
+  font-size: clamp(19px, min(2.04vw, 3.82dvh), 30px);
+  letter-spacing: 0.255em;
+  padding-left: 0.255em;
+  color: #effcff;
+  text-shadow: 0 0 13px #b0ecff6e;
+}
+.entry-trace {
+  stroke-dasharray: 5 45;
+  filter: drop-shadow(0 0 4px #80dfff);
+}
+.opening .entry-button:focus-visible {
+  outline: 1px solid var(--beam);
+  outline-offset: 7px;
+}
+.opening .opening-skip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  outline-offset: -5px;
+}
+.type-card {
+  display: grid;
+  justify-items: center;
+  font-kerning: none;
+  text-shadow: 0 0 0.32em #80d9ff26;
+}
+.type-line {
+  display: block;
+  position: relative;
+  white-space: pre;
+  padding-left: 0.083em;
+  letter-spacing: 0.083em;
+}
+.type-line::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(transparent 0px 3px, #0002 3px 4px);
+}
+.salutation {
+  font-size: min(15.8vw, 26dvh, 206px);
+}
+.welcome {
+  font-size: min(6.66vw, 10.8dvh, 118px);
+  gap: 0.45em;
+}
+.welcome .type-line:first-child {
+  color: var(--beam);
+  font-size: 0.46em;
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+}
+.type-cursor {
+  display: inline-block;
+  position: absolute;
+  top: 0.115em;
+  height: 0.77em;
+  width: clamp(2px, 0.048em, 6px);
+  background: var(--beam);
+  box-shadow:
+    0 0 0.12em #56deff8c,
+    0 0 0.26em #1995ff63;
+}
+.new-letter {
+  color: var(--beam);
+}
+.opening-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entry-mark svg,
+  .entry-mark span {
+    transition:
+      transform 0.36s cubic-bezier(0.18, 0.78, 0.2, 1),
+      filter 0.32s;
+  }
+  .entry-trace {
+    animation: scan-edge 5s linear infinite;
+  }
+  .type-cursor {
+    animation: caret 0.72s steps(1, end) infinite;
+  }
+  .new-letter {
+    animation: lock-in 0.16s cubic-bezier(0.2, 0.6, 0.23, 1) both;
+  }
+  .type-card {
+    animation: power-on 0.24s cubic-bezier(0.2, 0.7, 0.23, 1) both;
+  }
+  .type-card.dissolving {
+    animation: dephase 0.34s cubic-bezier(0.54, 0.05, 0.8, 0.47) both;
+  }
+  .welcome.dissolving {
+    animation-duration: 0.5s;
+  }
+  .landing[data-premiere]:not(.paused) :is(header, .controls, .hook) {
+    animation: first-light 1.25s 0.25s cubic-bezier(0.24, 0.73, 0.23, 1)
+      backwards;
+  }
+  @media (hover: hover) {
+    .entry-button:is(:hover, :focus-visible) svg {
+      transform: scaleX(1.049);
+      filter: drop-shadow(0 0 13px #4dd8ff52) brightness(1.4);
+    }
+    .entry-button:is(:hover, :focus-visible) .entry-mark span {
+      transform: scale(1.06);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .type-cursor {
+    display: none;
+  }
+  .new-letter {
+    color: inherit;
+  }
+}
+@keyframes scan-edge {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes caret {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  71%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes lock-in {
+  0% {
+    color: #fff;
+    text-shadow:
+      -0.07em 0 #6ee9ff,
+      0.065em 0 #649dff,
+      0 0 0.18em #acf3ff;
+  }
+  100% {
+    color: inherit;
+    text-shadow: inherit;
+  }
+}
+@keyframes power-on {
+  from {
+    opacity: 0;
+    transform: scaleY(0.91);
+  }
+}
+@keyframes dephase {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  66% {
+    opacity: 0.64;
+    transform: scale(1.075, 1);
+    filter: blur(1px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12, 0.015);
+    filter: blur(4px);
+  }
+}
+@keyframes first-light {
+  from {
+    opacity: 0;
+  }
+}

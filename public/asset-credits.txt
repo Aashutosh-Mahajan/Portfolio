@@ -1,0 +1,36 @@
+Rock Face 03 from Poly Haven, CC0
+https://polyhaven.com/a/rock_face_03
+The local rock.webp packs the OpenGL normal X and Y channels and a combination of the diffuse and displacement maps.
+
+Lunar surface based on the 2K color map from NASA's CGI Moon Kit.
+NASA's Scientific Visualization Studio. LRO imagery from NASA/GSFC/Arizona State University.
+https://science.nasa.gov/svs/cgi-moon-kit/
+The local lunar.webp is a monochrome WebP conversion.
+
+Earth color and cloud textures converted to WebP from the Three.js examples.
+https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/earth_atmos_2048.jpg
+https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/earth_clouds_1024.png
+
+Apollo Lunar Module, NASA / Michael D. Carbajal
+https://science.nasa.gov/3d-resources/apollo-lunar-module/
+Local eagle.bin and eagle.webp use the model's geometry and textures, converted to a single indexed mesh with baked sky visibility and custom real-time materials.
+
+The About Me flight helmet is original procedural geometry. The visor uses the Earth and cloud textures credited above.
+
+Lunar topography from NASA's CGI Moon Kit, Lunar Reconnaissance Orbiter LOLA team.
+https://science.nasa.gov/svs/cgi-moon-kit/
+The local relief maps encode heights resampled from ldem_16_uint.tif for vertex displacement and surface lighting. The glowing eclipse is an artistic interpretation.
+
+Reduced-detail files use the same sources as their full versions. The eagle-lite mesh was simplified offline using meshoptimizer.
+
+ArogyaTrack heart illustration
+Adapted from HuBMAP Consortium, CCF 3D Reference Object Library, VH Male v1.2, VH_M_Heart.
+https://github.com/hubmapconsortium/ccf-3d-reference-object-library/blob/main/VH_Male/v1.2/VH_M_Heart.glb
+Creative Commons Attribution 4.0 International https://creativecommons.org/licenses/by/4.0/
+The heart uses a reconstructed exterior from the chambers and septum, with sculpted major vessels, illustrative coronary branches, baked ambient shading and a simulated heartbeat. The indexed meshes in pulse.bin and pulse-lite.bin share the same source. The animation and ECG trace are artistic interpretations.
+
+Orbital relay scene
+Earth at Night, Black Marble 2016 grayscale map. NASA Earth Observatory / NASA Goddard Space Flight Center, Suomi NPP VIIRS data.
+https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_3km_gray.jpg
+Resampled, contrast-adjusted and encoded as night.webp and night-lite.webp. The satellite is an original, illustrative 3D model.

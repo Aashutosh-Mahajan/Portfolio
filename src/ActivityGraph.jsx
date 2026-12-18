@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useInView } from 'framer-motion'
 
 // Live GitHub contribution calendar. GitHub only exposes this to authenticated clients, so the
 // data comes from the public jogruber.de proxy (CORS-enabled, refreshed from GitHub).
 const API = 'https://github-contributions-api.jogruber.de/v4'
 
-const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const dayFmt = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
 const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'short' })
 const parse = (iso) => new Date(`${iso}T00:00:00`)
 
@@ -52,11 +56,25 @@ function analyse(days) {
 }
 
 export default function ActivityGraph({ user }) {
-  const [state, setState] = useState({ status: 'loading', days: [], total: 0, at: null })
+  const [state, setState] = useState({
+    status: 'loading',
+    days: [],
+    total: 0,
+    at: null,
+  })
   const [hot, setHot] = useState(null)
   const ref = useRef(null)
   const scroller = useRef(null)
-  const seen = useInView(ref, { once: true, margin: '0px 0px -10% 0px' })
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setSeen(true)
+      io.disconnect()
+    })
+    io.observe(ref.current)
+    return () => io.disconnect()
+  }, [])
 
   const load = useCallback(
     (signal) => {
@@ -68,47 +86,68 @@ export default function ActivityGraph({ user }) {
         .then((d) => {
           if (!d.contributions?.length) throw new Error('empty')
           const total = d.contributions.reduce((n, x) => n + x.count, 0)
-          setState({ status: 'ready', days: d.contributions, total, at: new Date() })
+          setState({
+            status: 'ready',
+            days: d.contributions,
+            total,
+            at: new Date(),
+          })
         })
         .catch((e) => {
-          if (e.name !== 'AbortError') setState((s) => (s.status === 'ready' ? s : { ...s, status: 'error' }))
+          if (e.name !== 'AbortError')
+            setState((s) =>
+              s.status === 'ready' ? s : { ...s, status: 'error' },
+            )
         })
     },
     [user],
   )
 
-  // live: load now, every 5 minutes, and whenever the tab becomes visible again
+  // Only request live data once the projects section is in view.
   useEffect(() => {
+    if (!seen) return
     const ctl = new AbortController()
     load(ctl.signal)
-    const id = window.setInterval(() => load(ctl.signal), 5 * 60 * 1000)
-    const onVis = () => document.visibilityState === 'visible' && load(ctl.signal)
+    const onVis = () =>
+      document.visibilityState === 'visible' && load(ctl.signal)
+    const id = window.setInterval(onVis, 5 * 60 * 1000)
     document.addEventListener('visibilitychange', onVis)
     return () => {
       ctl.abort()
       window.clearInterval(id)
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [load])
+  }, [load, seen])
 
-  const info = useMemo(() => (state.status === 'ready' ? analyse(state.days) : null), [state])
+  const info = useMemo(
+    () => (state.status === 'ready' ? analyse(state.days) : null),
+    [state],
+  )
 
   // on narrow screens the grid scrolls sideways: open on the most recent weeks
   useEffect(() => {
-    if (info && scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth
+    if (info && scroller.current)
+      scroller.current.scrollLeft = scroller.current.scrollWidth
   }, [info])
   const profile = `https://github.com/${user}`
 
+  if (state.status === 'error')
+    return (
+      <div className="act" ref={ref}>
+        <a className="mono u" href={profile} target="_blank" rel="noreferrer">
+          View contributions on GitHub ↗
+        </a>
+      </div>
+    )
   return (
     <div className="act" ref={ref} data-in={seen}>
       <div className="act-head">
         <p className="act-total">
           {info ? (
             <>
-              <span>{state.total.toLocaleString('en-US')}</span> contributions in the last year
+              <span>{state.total.toLocaleString('en-US')}</span> contributions
+              in the last year
             </>
-          ) : state.status === 'error' ? (
-            'Live contribution data is unavailable right now.'
           ) : (
             'Loading contributions'
           )}
@@ -119,7 +158,10 @@ export default function ActivityGraph({ user }) {
       </div>
 
       <div className="act-scroll" ref={scroller}>
-        <div className="act-inner" style={{ '--weeks': info ? info.weeks : 53 }}>
+        <div
+          className="act-inner"
+          style={{ '--weeks': info ? info.weeks : 53 }}
+        >
           <div className="act-months mono" aria-hidden="true">
             {info?.months.map((m) => (
               <span key={m.col} style={{ gridColumn: m.col + 1 }}>
@@ -131,7 +173,11 @@ export default function ActivityGraph({ user }) {
             className="act-grid"
             data-loading={!info}
             role="img"
-            aria-label={info ? `${state.total} GitHub contributions in the last year` : 'GitHub contribution graph'}
+            aria-label={
+              info
+                ? `${state.total} GitHub contributions in the last year`
+                : 'GitHub contribution graph'
+            }
             onMouseLeave={() => setHot(null)}
           >
             {info
@@ -148,14 +194,20 @@ export default function ActivityGraph({ user }) {
                     <span key={`pad-${i}`} className="cell" data-l="pad" />
                   ),
                 )
-              : Array.from({ length: 53 * 7 }, (_, i) => <span key={i} className="cell" data-l="0" />)}
+              : Array.from({ length: 53 * 7 }, (_, i) => (
+                  <span key={i} className="cell" data-l="0" />
+                ))}
           </div>
         </div>
       </div>
 
       <div className="act-foot mono">
         <span className="act-readout" aria-live="polite">
-          {hot ? `${dayFmt.format(parse(hot.date))}: ${hot.count} ${hot.count === 1 ? 'contribution' : 'contributions'}` : info ? `Live from GitHub, updated ${state.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}
+          {hot
+            ? `${dayFmt.format(parse(hot.date))}: ${hot.count} ${hot.count === 1 ? 'contribution' : 'contributions'}`
+            : info
+              ? `Live from GitHub, updated ${state.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+              : ''}
         </span>
         <span className="act-legend" aria-hidden="true">
           Less

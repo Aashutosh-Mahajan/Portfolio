@@ -9,7 +9,100 @@ export const TYPES = {
 
 const gh = (path) => `https://github.com/${path}`
 
+export const flagshipIds = ['prism', 'spectra', 'arogya']
+
 const raw = [
+  {
+    id: 'blackbox',
+    title: 'Black Box',
+    type: 'tool',
+    category: 'Developer tools / AI debugging',
+    metric: 'Checkpoint replay',
+    start: '2026-10-03',
+    end: '2026-10-04',
+    description: 'A debugger that traces an AI agent’s failure and compares repairs from a saved checkpoint.',
+    detail: 'When an agent fails on the last step, the original mistake can be much earlier. Black Box records the run, ranks likely causes and shows the evidence behind each candidate.',
+    highlights: [
+      'Records LangGraph runs and tracks dependencies between parallel branches.',
+      'Replays proposed changes from the same checkpoint while keeping unaffected work.',
+      'Compares repairs using independent acceptance checks and replay costs.',
+    ],
+    tech: ['Python', 'LangGraph', 'PyTorch', 'OpenAI'],
+    github: gh('Aashutosh-Mahajan/BNB26_NeuralForge_Internal_Round'),
+  },
+  {
+    id: 'sahaay',
+    title: 'Sahaay',
+    type: 'agent',
+    category: 'Voice AI / Incident coordination',
+    metric: 'Voice and text',
+    start: '2026-11-09',
+    end: '2026-11-13',
+    description: 'An Android reporting app and shared console for incident coordination.',
+    detail: 'A person can describe an incident by voice or text, share a location and answer a follow-up. Sahaay organizes those details for the operator reviewing the report.',
+    highlights: [
+      'Captures reports in an Android app with a map and speech input.',
+      'Asks a focused question when a report is missing key information.',
+      'Brings specialist findings and their supporting evidence into one operator console.',
+    ],
+    tech: ['Kotlin', 'Jetpack Compose', 'FastAPI', 'LangGraph', 'React', 'TypeScript'],
+    github: gh('Aashutosh-Mahajan/Sahaay'),
+  },
+  {
+    id: 'proofline',
+    title: 'ProofLine',
+    type: 'agent',
+    category: 'Agentic AI / Payment reliability',
+    metric: 'Incident simulation',
+    start: '2026-10-17',
+    end: '2026-10-17',
+    description: 'An investigation workflow for diagnosing payment failures using simulated telemetry.',
+    detail: 'ProofLine explores how an on-call engineer could distinguish a faulty deployment from a bank outage or a spike in customer declines. The design pairs local Gemma inference with checks against simulated payment data.',
+    highlights: [
+      'Compares competing explanations against metrics, logs and deployment history.',
+      'Defines verification checks and limits on tool calls and retries.',
+      'Previews a proposed response against a no-action scenario before asking for human approval.',
+    ],
+    tech: ['Gemma 4', 'Incident simulation', 'Telemetry'],
+    github: gh('Aashutosh-Mahajan/hacktoberfest-proofline'),
+  },
+  {
+    id: 'attendiq',
+    title: 'AttendIQ',
+    type: 'sys',
+    category: 'Full-stack / Education',
+    metric: 'Semester planner',
+    start: '2026-07-25',
+    end: '2026-08-22',
+    description: 'A timetable and attendance planner for college students.',
+    detail: 'Set a weekly timetable once. AttendIQ generates the semester’s classes and shows how each attendance decision affects a student’s target for that subject.',
+    highlights: [
+      'Detects overlapping timetable entries and generates recurring lectures.',
+      'Tracks attended classes, absences and holidays in a weekly view.',
+      'Calculates how many lectures a student can miss or needs to attend to reach a target.',
+    ],
+    tech: ['Next.js', 'TypeScript', 'Prisma', 'Supabase', 'Recharts'],
+    github: gh('Aashutosh-Mahajan/AttendIQ'),
+  },
+  {
+    id: 'parallax',
+    title: 'Parallax',
+    type: 'tool',
+    category: 'Developer tools / Collaboration',
+    metric: 'Cross-agent handoff',
+    start: '2026-12-05',
+    end: '2026-12-10',
+    description: 'A shared task history for moving work between AI coding apps.',
+    detail: 'A collaborative project for handing a coding task from one AI application to another. The next agent previews the previous agent’s findings and checks the current files before it starts editing.',
+    highlights: [
+      'Stores task history in a local SQLite database outside the repository.',
+      'Makes the transfer of task ownership explicit.',
+      'Checks for changes in the codebase that could invalidate earlier findings.',
+    ],
+    tech: ['Python', 'SQLite', 'MCP', 'Tree-sitter'],
+    github: gh('TAGISWILD/parallax'),
+  },
+
   {
     id: 'lunar',
     title: 'Lunar Mission Simulator',
@@ -123,13 +216,13 @@ const raw = [
     description:
       'Multi-agent platform that audits GitHub repositories with parallel domain-specific analysis, then dedupes and severity-scores the findings.',
     detail:
-      'Spectra maps a repository and fans out parallel agents, one per domain (quality, security, dead code, refactoring). Findings are aggregated, deduplicated and severity-scored, then rendered as structured Markdown and PDF reports.',
+      'Spectra sends a codebase to six specialist agents in parallel. It groups duplicate findings, scores their severity and generates a report for engineering review.',
     highlights: [
-      'Parallel domain-specific agents instead of one long prompt.',
+      'Reviews security, frontend, backend, databases, DevOps and dependencies.',
       'Deduplication and severity scoring across agents.',
       'Markdown and PDF reports built for engineering review.',
     ],
-    tech: ['Python', 'LangChain', 'OpenAI', 'FastAPI', 'Multi-agent'],
+    tech: ['Python', 'LangGraph', 'OpenAI', 'FastAPI', 'Streamlit'],
     github: gh('Aashutosh-Mahajan/Spectra'),
   },
   {
@@ -294,7 +387,11 @@ const raw = [
   },
 ]
 
-export const projects = raw.map((p) => ({
+// The list, project picker and 3D archive share the same ordering.
+export const projects = [
+  ...flagshipIds.map((id) => raw.find((p) => p.id === id)),
+  ...raw.filter((p) => !flagshipIds.includes(p.id)),
+].map((p) => ({
   ...p,
   startDate: new Date(p.start),
   endDate: new Date(p.end),
@@ -341,6 +438,8 @@ export const alsoWorkingWith = [
 ]
 
 export const achievements = [
+  { event: 'HackerRank Orchestrate, December 2026', result: 'Rank 215 of 4,459', project: null, note: 'Top 5% in the December 2026 edition.' },
+  { event: 'Hack4Hack ML Challenge', result: 'Rank 9', project: null, note: 'Finished ninth in the machine learning challenge.' },
   { event: 'HackerRank Orchestrate, Aug 2026', result: 'Rank 324 of 1,983', project: 'AI agent', note: 'Top 16.3% internationally, by building and deploying an AI agent.' },
   { event: 'HackerRank Orchestrate, Jun 2026', result: 'Rank 587 of 1,773', project: 'AI agent', note: 'Top 33.1% internationally, by building and deploying an AI agent.' },
   { event: 'TechSprint 2026', result: 'Runner-Up', project: 'Code MRI', note: 'AI-powered repository analysis and code health platform.' },
@@ -360,7 +459,7 @@ export const education = {
   location: 'Mumbai, India',
   start: new Date('2024-08-01'),
   end: new Date('2028-06-01'),
-  cgpa: '9.67',
+  cgpa: '9.7',
   focus: 'AI, ML and full-stack systems',
 }
 
@@ -369,6 +468,3 @@ export const links = {
   github: 'https://github.com/Aashutosh-Mahajan',
   linkedin: 'https://www.linkedin.com/in/aashutosh-mahajan/',
 }
-
-// The six flagship builds that get a full-screen stage. Everything else is listed under "Also shipped".
-export const flagshipIds = ['lunar', 'prism', 'audita', 'codemri', 'arogya', 'finbuddy']
