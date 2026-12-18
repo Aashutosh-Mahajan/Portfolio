@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { keyboardSound } from './keyboardSound'
-import './opening.css'
 
 const cards = [['Hello.'], ['Welcome to', 'The experience.']]
 const pauses = [119, 93, 80, 117, 71, 88, 94, 68, 98]

@@ -1,3 +1,5 @@
+@import './opening.css';
+
 @font-face {
   font-family: Manrope;
   src: url(/fonts/manrope-latin-wght-normal.woff2);
