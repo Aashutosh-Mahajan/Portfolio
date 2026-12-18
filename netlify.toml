@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build && node scripts/verify-deploy.mjs"
+  publish = "dist"
+
+[[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "no-store"
